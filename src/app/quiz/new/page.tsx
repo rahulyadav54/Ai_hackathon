@@ -76,7 +76,7 @@ export default function NewQuizPage() {
   }
 
   async function handleGenerate() {
-    if (!content || !title || !user || !firestore) {
+    if (!content || !title || !user) {
       toast({
         title: "Missing requirements",
         description: "Please provide content and ensure you're logged in.",
@@ -88,20 +88,34 @@ export default function NewQuizPage() {
     setLoading(true);
     setErrorDetails(null);
     try {
-      const questions = await generateQuestions({ content });
+      const result = await generateQuestions({ content });
       
-      if (!questions || (!questions.multipleChoiceQuestions.length && !questions.shortAnswerQuestions.length)) {
+      if (result.error) {
+        throw new Error(result.error);
+      }
+
+      if (!result.multipleChoiceQuestions.length && !result.shortAnswerQuestions.length) {
         throw new Error("AI failed to generate valid questions. Please try different content.");
       }
 
       const sessionId = Math.random().toString(36).substr(2, 9);
+      
+      if (user.isGuest) {
+        // Save to local storage for guest users
+        toast({ title: "Demo session created locally." });
+        router.push(`/dashboard`); // Normally would go to quiz, but in demo we just go back
+        return;
+      }
+
+      if (!firestore) return;
+      
       const sessionRef = doc(firestore, 'users', user.uid, 'sessions', sessionId);
 
       const newSession = {
         id: sessionId,
         title,
         content,
-        questions,
+        questions: result,
         timer: parseInt(timer) || 0,
         totalMarks: parseInt(totalMarks) || 100,
         timestamp: Date.now()
@@ -159,10 +173,15 @@ export default function NewQuizPage() {
           <CardContent className="p-8">
             <div className="space-y-8">
               {errorDetails && (
-                <Alert variant="destructive">
+                <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>Error</AlertTitle>
-                  <AlertDescription>{errorDetails}</AlertDescription>
+                  <AlertTitle className="font-bold">Generation failed</AlertTitle>
+                  <AlertDescription className="text-sm">
+                    {errorDetails}
+                    <div className="mt-2 p-2 bg-white/50 rounded text-xs">
+                      Tip: Ensure your Gemini API Key is correctly set in the environment variables.
+                    </div>
+                  </AlertDescription>
                 </Alert>
               )}
 

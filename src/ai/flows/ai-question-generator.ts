@@ -1,12 +1,9 @@
+
 'use server';
 /**
  * @fileOverview This file defines a Genkit flow for generating various types of comprehension questions
  * from an input text. It includes Multiple Choice Questions (MCQ), Short Answer Questions,
  * True/False Questions, and Fill-in-the-blanks questions.
- *
- * - generateQuestions - A function that handles the question generation process.
- * - QuestionGenerationInput - The input type for the generateQuestions function.
- * - QuestionGenerationOutput - The return type for the question generator flow.
  */
 
 import {ai} from '@/ai/genkit';
@@ -66,14 +63,9 @@ const QuestionGenerationOutputSchema = z.object({
   fillInTheBlanksQuestions: z
     .array(FillInTheBlanksQuestionSchema)
     .describe('An array of generated fill-in-the-blanks questions.'),
+  error: z.string().optional().describe('Error message if generation failed.'),
 });
 export type QuestionGenerationOutput = z.infer<typeof QuestionGenerationOutputSchema>;
-
-export async function generateQuestions(
-  input: QuestionGenerationInput
-): Promise<QuestionGenerationOutput> {
-  return questionGeneratorFlow(input);
-}
 
 const questionGenerationPrompt = ai.definePrompt({
   name: 'questionGenerationPrompt',
@@ -97,17 +89,29 @@ Content:
 The response must be a valid JSON object strictly following the output schema.`,
 });
 
-const questionGeneratorFlow = ai.defineFlow(
-  {
-    name: 'questionGeneratorFlow',
-    inputSchema: QuestionGenerationInputSchema,
-    outputSchema: QuestionGenerationOutputSchema,
-  },
-  async input => {
+export async function generateQuestions(
+  input: QuestionGenerationInput
+): Promise<QuestionGenerationOutput> {
+  try {
     const {output} = await questionGenerationPrompt(input);
     if (!output) {
-      throw new Error("The AI model returned an empty response. This might be due to safety filters or an invalid API key.");
+      return {
+        multipleChoiceQuestions: [],
+        shortAnswerQuestions: [],
+        trueFalseQuestions: [],
+        fillInTheBlanksQuestions: [],
+        error: "The AI model returned an empty response. Check your API key or content length."
+      };
     }
     return output;
+  } catch (error: any) {
+    console.error("Genkit Flow Error:", error);
+    return {
+      multipleChoiceQuestions: [],
+      shortAnswerQuestions: [],
+      trueFalseQuestions: [],
+      fillInTheBlanksQuestions: [],
+      error: error.message || "Failed to generate questions due to an internal AI error."
+    };
   }
-);
+}
