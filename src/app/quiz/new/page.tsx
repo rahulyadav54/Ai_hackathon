@@ -76,10 +76,10 @@ export default function NewQuizPage() {
   }
 
   async function handleGenerate() {
-    if (!content || !title || !user) {
+    if (!content || !title || !user || !firestore) {
       toast({
         title: "Missing requirements",
-        description: "Please provide content and ensure you're logged in.",
+        description: "Please provide content and a title.",
         variant: "destructive"
       });
       return;
@@ -99,16 +99,6 @@ export default function NewQuizPage() {
       }
 
       const sessionId = Math.random().toString(36).substr(2, 9);
-      
-      if (user.isGuest) {
-        // Save to local storage for guest users
-        toast({ title: "Demo session created locally." });
-        router.push(`/dashboard`); // Normally would go to quiz, but in demo we just go back
-        return;
-      }
-
-      if (!firestore) return;
-      
       const sessionRef = doc(firestore, 'users', user.uid, 'sessions', sessionId);
 
       const newSession = {
@@ -132,7 +122,7 @@ export default function NewQuizPage() {
           requestResourceData: newSession,
         });
         errorEmitter.emit('permission-error', permissionError);
-        throw new Error("Failed to save the quiz to your account.");
+        throw new Error("Failed to save the quiz. Please check your connection.");
       }
 
     } catch (error: any) {
@@ -178,9 +168,6 @@ export default function NewQuizPage() {
                   <AlertTitle className="font-bold">Generation failed</AlertTitle>
                   <AlertDescription className="text-sm">
                     {errorDetails}
-                    <div className="mt-2 p-2 bg-white/50 rounded text-xs">
-                      Tip: Ensure your Gemini API Key is correctly set in the environment variables.
-                    </div>
                   </AlertDescription>
                 </Alert>
               )}
@@ -254,9 +241,6 @@ export default function NewQuizPage() {
                         value={content}
                         onChange={(e) => setContent(e.target.value)}
                       />
-                      <div className="absolute bottom-4 right-4 text-xs text-muted-foreground bg-white/80 px-2 py-1 rounded border">
-                        {content.length} characters
-                      </div>
                     </div>
                   </TabsContent>
 
