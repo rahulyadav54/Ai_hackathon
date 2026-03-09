@@ -23,7 +23,8 @@ import {
   BookOpenText,
   Users,
   Trophy,
-  Sparkles
+  Sparkles,
+  AlertCircle
 } from "lucide-react";
 import Link from "next/link";
 import { Progress } from "@/components/ui/progress";
@@ -53,7 +54,7 @@ export default function DashboardPage() {
   const { data: profile } = useDoc(userProfileRef);
 
   const sessionsCollection = useMemo(() => {
-    if (!firestore || !user) return null;
+    if (!firestore || !user || user.uid.startsWith('guest-')) return null;
     return query(
       collection(firestore, 'users', user.uid, 'sessions'), 
       orderBy('timestamp', 'desc'),
@@ -61,7 +62,7 @@ export default function DashboardPage() {
     );
   }, [firestore, user]);
 
-  const { data: sessions, loading: sessionsLoading } = useCollection(sessionsCollection);
+  const { data: sessions, loading: sessionsLoading, error: sessionsError } = useCollection(sessionsCollection);
 
   const completedSessions = useMemo(() => {
     return sessions?.filter(s => !!s.results) || [];
@@ -162,6 +163,8 @@ export default function DashboardPage() {
     );
   }
 
+  const isMockSession = user?.uid?.startsWith('guest-');
+
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
       {!isMobile && (
@@ -195,6 +198,19 @@ export default function DashboardPage() {
 
       <main className="flex-1 p-4 md:p-10 overflow-auto">
         <div className="max-w-6xl mx-auto">
+          {isMockSession && (
+            <Alert className="mb-6 bg-amber-50 border-amber-200 text-amber-800">
+              <AlertCircle className="h-4 w-4 text-amber-600" />
+              <AlertTitle className="font-bold">Limited Session (Auth Blocked)</AlertTitle>
+              <AlertDescription className="text-sm">
+                Firebase Anonymous Sign-in is disabled. You can use AI features, but your data will not be saved to the database. 
+                <Link href="https://console.firebase.cloud.google.com/project/ramiyaa-ff272/authentication/providers" target="_blank" className="font-bold underline ml-1">
+                  Enable Anonymous Auth here
+                </Link>.
+              </AlertDescription>
+            </Alert>
+          )}
+
           <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
             <div>
               <h1 className="text-2xl md:text-3xl font-headline mb-1">Welcome, {profile?.name || 'Learner'}!</h1>
@@ -215,7 +231,7 @@ export default function DashboardPage() {
             {[
               { label: 'Avg. Score', value: `${avgScore}%`, icon: Award, color: 'bg-blue-100 text-blue-600' },
               { label: 'Quizzes', value: completedSessions.length, icon: TrendingUp, color: 'bg-green-100 text-green-600' },
-              { label: 'Session', value: 'Active', icon: BookOpen, color: 'bg-purple-100 text-purple-600', hideOnMobile: true },
+              { label: 'Session', value: isMockSession ? 'Offline' : 'Online', icon: BookOpen, color: 'bg-purple-100 text-purple-600', hideOnMobile: true },
               { label: 'Last Activity', value: completedSessions[0] ? new Date(completedSessions[0].timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'Today', icon: Calendar, color: 'bg-orange-100 text-orange-600' }
             ].map((stat, i) => (
               <Card key={i} className={cn("shadow-sm hover:shadow-md transition-shadow", stat.hideOnMobile && "hidden md:block")}>
