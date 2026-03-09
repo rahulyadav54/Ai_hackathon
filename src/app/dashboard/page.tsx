@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,8 @@ import {
   Bot,
   BookOpenText,
   Users,
-  Trophy
+  Trophy,
+  Sparkles
 } from "lucide-react";
 import Link from "next/link";
 import { Progress } from "@/components/ui/progress";
@@ -153,7 +154,10 @@ export default function DashboardPage() {
   if (userLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          <p className="text-sm font-bold text-primary animate-pulse">Initializing Smart Session...</p>
+        </div>
       </div>
     );
   }
@@ -193,10 +197,13 @@ export default function DashboardPage() {
         <div className="max-w-6xl mx-auto">
           <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
             <div>
-              <h1 className="text-2xl md:text-3xl font-headline mb-1">Welcome back, {profile?.name || user?.displayName || 'Learner'}!</h1>
-              <p className="text-sm md:text-base text-muted-foreground">You are currently using an <strong>AI-powered guest session</strong>.</p>
+              <h1 className="text-2xl md:text-3xl font-headline mb-1">Welcome, {profile?.name || 'Learner'}!</h1>
+              <div className="flex items-center gap-2 text-primary font-bold text-xs bg-primary/5 px-3 py-1 rounded-full w-fit">
+                <Sparkles className="h-3 w-3" />
+                <span>AI-Powered Guest Session Active</span>
+              </div>
             </div>
-            <Button size="lg" className="rounded-full gap-2 w-full md:w-auto" asChild>
+            <Button size="lg" className="rounded-full gap-2 w-full md:w-auto shadow-lg hover:shadow-primary/20 transition-all" asChild>
               <Link href="/quiz/new">
                 <Plus className="h-4 w-4" />
                 Start New Reading
@@ -208,17 +215,17 @@ export default function DashboardPage() {
             {[
               { label: 'Avg. Score', value: `${avgScore}%`, icon: Award, color: 'bg-blue-100 text-blue-600' },
               { label: 'Quizzes', value: completedSessions.length, icon: TrendingUp, color: 'bg-green-100 text-green-600' },
-              { label: 'Mode', value: 'Express', icon: BookOpen, color: 'bg-purple-100 text-purple-600', hideOnMobile: true },
-              { label: 'Last Quiz', value: completedSessions[0] ? new Date(completedSessions[0].timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'N/A', icon: Calendar, color: 'bg-orange-100 text-orange-600' }
+              { label: 'Session', value: 'Active', icon: BookOpen, color: 'bg-purple-100 text-purple-600', hideOnMobile: true },
+              { label: 'Last Activity', value: completedSessions[0] ? new Date(completedSessions[0].timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'Today', icon: Calendar, color: 'bg-orange-100 text-orange-600' }
             ].map((stat, i) => (
-              <Card key={i} className={cn("shadow-sm", stat.hideOnMobile && "hidden md:block")}>
+              <Card key={i} className={cn("shadow-sm hover:shadow-md transition-shadow", stat.hideOnMobile && "hidden md:block")}>
                 <CardContent className="pt-4 md:pt-6 p-4">
                   <div className="flex flex-col md:flex-row items-center md:items-start gap-2 md:gap-4 text-center md:text-left">
                     <div className={cn("p-2 md:p-3 rounded-full", stat.color)}>
                       <stat.icon className="h-4 w-4 md:h-6 md:w-6" />
                     </div>
                     <div>
-                      <p className="text-[10px] md:text-sm font-medium text-muted-foreground">{stat.label}</p>
+                      <p className="text-[10px] md:text-sm font-bold text-muted-foreground uppercase tracking-wider">{stat.label}</p>
                       {sessionsLoading ? <Skeleton className="h-6 w-12" /> : <h3 className="text-lg md:text-2xl font-bold">{stat.value}</h3>}
                     </div>
                   </div>
@@ -228,10 +235,10 @@ export default function DashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
-            <Card className="lg:col-span-2 shadow-md">
+            <Card className="lg:col-span-2 shadow-md border-none bg-white">
               <CardHeader>
-                <CardTitle className="font-headline text-lg md:text-xl">Score History</CardTitle>
-                <CardDescription>Your performance over time.</CardDescription>
+                <CardTitle className="font-headline text-lg md:text-xl">Your Progress</CardTitle>
+                <CardDescription>Reading comprehension mastery tracking.</CardDescription>
               </CardHeader>
               <CardContent className="h-[250px] md:h-[300px] pt-4">
                 {sessionsLoading ? (
@@ -243,8 +250,8 @@ export default function DashboardPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={chartData}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                        <XAxis dataKey="name" fontSize={10} tickMargin={10} stroke="#64748B" />
-                        <YAxis domain={[0, 100]} fontSize={10} stroke="#64748B" />
+                        <XAxis dataKey="name" fontSize={10} tickMargin={10} stroke="#64748B" fontWeight="bold" />
+                        <YAxis domain={[0, 100]} fontSize={10} stroke="#64748B" fontWeight="bold" />
                         <Tooltip 
                           contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
                           cursor={{ fill: 'hsl(var(--primary) / 0.05)' }}
@@ -254,18 +261,24 @@ export default function DashboardPage() {
                     </ResponsiveContainer>
                   </div>
                 ) : (
-                  <div className="h-full flex flex-col items-center justify-center text-muted-foreground text-sm border-2 border-dashed rounded-xl">
-                    <BookOpen className="h-10 w-10 opacity-20 mb-2" />
-                    Take your first quiz to see analytics!
+                  <div className="h-full flex flex-col items-center justify-center text-muted-foreground text-sm border-4 border-dashed rounded-3xl p-8 bg-slate-50/50">
+                    <div className="bg-white p-4 rounded-full shadow-sm mb-4">
+                      <BookOpen className="h-10 w-10 text-primary opacity-40" />
+                    </div>
+                    <p className="font-bold text-lg text-slate-900 mb-2">No data yet</p>
+                    <p className="text-center mb-6">Take your first AI-generated quiz to start tracking your reading growth!</p>
+                    <Button asChild className="rounded-full">
+                      <Link href="/quiz/new">Take First Quiz</Link>
+                    </Button>
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            <Card className="shadow-md">
+            <Card className="shadow-md border-none bg-white">
               <CardHeader>
-                <CardTitle className="font-headline text-lg md:text-xl">Recent Results</CardTitle>
-                <CardDescription>Latest quiz sessions.</CardDescription>
+                <CardTitle className="font-headline text-lg md:text-xl">Recent History</CardTitle>
+                <CardDescription>Your latest quiz performances.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 {sessionsLoading ? (
@@ -278,23 +291,26 @@ export default function DashboardPage() {
                 ) : recentSessions.length > 0 ? (
                   recentSessions.map((session) => (
                     <Link key={session.id} href={`/quiz/${session.id}/results`} className="block group">
-                      <div className="space-y-2">
+                      <div className="space-y-2 p-3 rounded-xl hover:bg-slate-50 transition-colors border-2 border-transparent hover:border-primary/10">
                         <div className="flex items-center justify-between">
-                          <p className="text-sm font-semibold truncate max-w-[150px] group-hover:text-primary transition-colors">{session.title}</p>
+                          <p className="text-sm font-bold truncate max-w-[150px] group-hover:text-primary transition-colors">{session.title}</p>
                           <span className="text-xs font-bold text-primary">{session.results?.score || 0}%</span>
                         </div>
                         <Progress value={session.results?.score || 0} className="h-1.5 md:h-2" />
-                        <p className="text-[10px] text-muted-foreground">{new Date(session.timestamp).toLocaleDateString()}</p>
+                        <div className="flex items-center justify-between text-[10px] text-muted-foreground font-bold">
+                          <span>{new Date(session.timestamp).toLocaleDateString()}</span>
+                          <span className="uppercase">{session.questions.multipleChoiceQuestions.length + session.questions.shortAnswerQuestions.length} Questions</span>
+                        </div>
                       </div>
                     </Link>
                   ))
                 ) : (
                   <div className="text-center py-10 space-y-4">
-                    <p className="text-sm text-muted-foreground">No recent quizzes found.</p>
+                    <p className="text-sm text-muted-foreground font-medium">No recent activity found.</p>
                   </div>
                 )}
-                <Button variant="outline" className="w-full text-xs" asChild>
-                  <Link href="/dashboard">Refresh History</Link>
+                <Button variant="outline" className="w-full text-xs font-bold rounded-full" onClick={() => window.location.reload()}>
+                  Refresh Data
                 </Button>
               </CardContent>
             </Card>

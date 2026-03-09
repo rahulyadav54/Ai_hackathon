@@ -26,7 +26,7 @@ export function useUser() {
         setLoading(false);
       } else {
         try {
-          // If no user is logged in, sign in anonymously so Firestore rules work
+          // Automatically sign in anonymously to bypass login screens
           const result = await signInAnonymously(auth);
           setUser(result.user);
         } catch (error) {
